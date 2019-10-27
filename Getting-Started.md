@@ -15,7 +15,7 @@
   <dependency>
     <groupId>org.jetbrains.exposed</groupId>
     <artifactId>exposed</artifactId>
-    <version>0.14.2</version>
+    <version>0.18.1</version>
   </dependency>
 </dependencies>
 
