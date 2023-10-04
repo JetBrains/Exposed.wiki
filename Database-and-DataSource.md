@@ -37,14 +37,21 @@ Database.connect("jdbc:pgsql://localhost:12346/test", driver = "com.impossibl.po
 //Gradle
 implementation("com.impossibl.pgjdbc-ng", "pgjdbc-ng", "0.8.3")  
 ```
-* MySQL/MariaDB
+* MySQL
 ```kotlin
 Database.connect("jdbc:mysql://localhost:3306/test", driver = "com.mysql.cj.jdbc.Driver", 
                  user = "root", password = "your_pwd")  
 //Gradle
-implementation("mysql:mysql-connector-java:8.0.2")
+implementation("mysql:mysql-connector-java:8.0.30")
 ```
-* MySQL/MariaDB with latest JDBC driver + Hikari pooling
+* MariaDB
+```kotlin
+Database.connect("jdbc:mariadb://localhost:3306/test", driver = "org.mariadb.jdbc.Driver", 
+                 user = "root", password = "your_pwd")  
+//Gradle
+implementation("org.mariadb.jdbc:mariadb-java-client:3.1.4")
+```
+* MySQL with JDBC driver + Hikari pooling
 ```kotlin
 val config = HikariConfig().apply {
     jdbcUrl         = "jdbc:mysql://localhost/dbname"
@@ -56,8 +63,8 @@ val config = HikariConfig().apply {
 val dataSource = HikariDataSource(config)
 Database.connect(dataSource)
 // Gradle
-implementation "mysql:mysql-connector-java:8.0.19"
-implementation "com.zaxxer:HikariCP:3.4.2"
+implementation "mysql:mysql-connector-java:8.0.30"
+implementation "com.zaxxer:HikariCP:4.0.3"
 ```
 * Oracle
 ```kotlin
