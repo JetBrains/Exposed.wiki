@@ -17,17 +17,17 @@
     <dependency>
       <groupId>org.jetbrains.exposed</groupId>
       <artifactId>exposed-core</artifactId>
-      <version>0.43.0</version>
+      <version>0.44.0</version>
     </dependency>
     <dependency>
       <groupId>org.jetbrains.exposed</groupId>
       <artifactId>exposed-dao</artifactId>
-      <version>0.43.0</version>
+      <version>0.44.0</version>
     </dependency>
     <dependency>
       <groupId>org.jetbrains.exposed</groupId>
       <artifactId>exposed-jdbc</artifactId>
-      <version>0.43.0</version>
+      <version>0.44.0</version>
     </dependency>
 </dependencies>
 
@@ -44,9 +44,9 @@ repositories {
   mavenCentral()
 }
 dependencies {
-  implementation("org.jetbrains.exposed", "exposed-core", "0.43.0")
-  implementation("org.jetbrains.exposed", "exposed-dao", "0.43.0")
-  implementation("org.jetbrains.exposed", "exposed-jdbc", "0.43.0")
+  implementation("org.jetbrains.exposed", "exposed-core", "0.44.0")
+  implementation("org.jetbrains.exposed", "exposed-dao", "0.44.0")
+  implementation("org.jetbrains.exposed", "exposed-jdbc", "0.44.0")
 }
 ```
 
@@ -64,7 +64,7 @@ dependencies {
 And the version in your `gradle.properties`
 
 ```
-exposedVersion=0.43.0
+exposedVersion=0.44.0
 ```
 
 - Note: There are another modules. Detailed information located in [[Modules Documentation|LibDocumentation]] section.
@@ -105,6 +105,15 @@ transaction {
   addLogger(StdOutSqlLogger)
 }
 ```
+
+To log DB calls when using Exposed with a **Spring Boot** application, add the following property to the `application.properties` file:
+```ini
+spring.exposed.show-sql=true
+```
+
+The `exposed-spring-boot-starter` [README](https://github.com/JetBrains/Exposed/tree/main/exposed-spring-boot-starter#configuring-exposed) covers the necessary steps to configure Exposed to use this and any [other properties](https://github.com/JetBrains/Exposed/tree/main/exposed-spring-boot-starter#automatic-schema-creation).
+
+Alternatively, the `SpringTransactionManager` class has the parameter `showSql`, which can be set to `true` if a transaction manager bean is defined manually.
 
 ### DSL & DAO
 
