@@ -50,11 +50,21 @@ val id = StarWarsFilms.insertAndGetId {
   it[director] = "Rian Johnson"
 }
 ```
+Some databases return a count of the number of rows inserted, updated, or deleted by the CRUD operation.
+For `insert()`, `upsert()`, and `replace()`, this value can be accessed using the statement class property, `insertedCount`:
+```kotlin
+val insertStatement = StarWarsFilms.insertIgnore {
+  it[name] = "The Last Jedi"
+  it[sequelId] = 8
+  it[director] = "Rian Johnson"
+}
+val rowCount: Int = insertStatement.insertedCount
+```
 ### Read
 ```kotlin
 val query: Query = StarWarsFilms.select { StarWarsFilms.sequelId eq 8 }
 ```
-`Query` inherit `Iterable` so it is possible to traverse it with map/foreach etc'. For example:
+`Query` inherits `Iterable` so it is possible to traverse it with map/foreach etc'. For example:
 ```kotlin
 StarWarsFilms.select { StarWarsFilms.sequelId eq 8 }.forEach {
   println(it[StarWarsFilms.name])
@@ -79,11 +89,11 @@ val directors = StarWarsFilms.
 ```
 ### Update
 ```kotlin
-StarWarsFilms.update ({ StarWarsFilms.sequelId eq 8 }) {
-  it[StarWarsFilms.name] = "Episode VIII – The Last Jedi"
+StarWarsFilms.update({ StarWarsFilms.sequelId eq 8 }) {
+    it[StarWarsFilms.name] = "Episode VIII – The Last Jedi"
 }
 ```
-If you want to update column value with some expression like increment use `update` function or setter:
+If you want to update the column value with some expression like increment, use the `update()` function or setter:
 ```kotlin
 StarWarsFilms.update({ StarWarsFilms.sequelId eq 8 }) {
     with(SqlExpressionBuilder) {
@@ -93,10 +103,17 @@ StarWarsFilms.update({ StarWarsFilms.sequelId eq 8 }) {
     }
 } 
 ```
+If you want to know the number of updated rows, this value is also returned by the `update()` function:
+```kotlin
+val updatedCount = StarWarsFilms.update({ StarWarsFilms.name like "Episode%" }) {
+    it[StarWarsFilms.director] = StarWarsFilms.director.upperCase()
+}
+```
 ### Delete
 ```kotlin
 StarWarsFilms.deleteWhere { StarWarsFilms.sequelId eq 8 }
 ```
+Delete functions also return a count of the number of deleted rows, as for Update above.
 ## Where expression
 Query expression (where) expects a boolean operator (ie: `Op<Boolean>`).  
 Allowed conditions are:  
