@@ -131,7 +131,6 @@ notLike - (!~)
 exists
 notExists
 regexp
-notRegexp
 inList
 notInList
 between
@@ -197,6 +196,33 @@ actorName?.let {
         .andWhere { Actors.name eq actorName }
 }
 ```
+### Check for a match in a pattern
+```kotlin
+StarWarsFilms.select { StarWarsFilms.name like "The %" }
+```
+`notLike` is also available to check for expressions that do not match the provided pattern.
+
+To perform a pattern match that supports regular expressions, use `regexp` instead:
+```kotlin
+StarWarsFilms.select { StarWarsFilms.name regexp "^The(\\s\\w+){2}\$" }
+```
+### Check for a match in a range
+```kotlin
+StarWarsFilms.select { StarWarsFilms.sequelId.between(4, 6) }
+```
+The `between` operator returns `true` if the expression is between the lower and upper range values (inclusive). Date and time values are also supported as arguments.
+### Check for a match in a collection
+```kotlin
+StarWarsFilms.select { StarWarsFilms.sequelId inList listOf(6, 4) }
+```
+`inList` also accepts multiple expressions to check for equality, either as a Pair or a Triple:
+```kotlin
+val topRated = listOf(5 to "Empire Strikes Back", 4 to "A New Hope")
+StarWarsFilms.select {
+    StarWarsFilms.sequelId to StarWarsFilms.name inList topRated
+}
+```
+`notInList` is available to check for expressions that are not equal to any elements in the provided collection.
 ## Count
 `count()` is a method of `Query` that is used like below example:
 ```kotlin
