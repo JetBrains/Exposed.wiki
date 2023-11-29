@@ -155,3 +155,11 @@ transaction (Connection.TRANSACTION_SERIALIZABLE, 2) {
 * **TRANSACTION_SERIALIZABLE**: The strictest setting. Prevents dirty reads, non-repeatable reads, and phantom reads.
 
 **db** parameter is optional and used to select database where transaction should be settled (see section above).
+
+### Statement Interceptors
+
+DSL operations within a transaction create SQL statements, on which commands like *Execute*, *Commit*, and *Rollback* are issued. Exposed provides the `StatementInterceptor` [interface](https://github.com/JetBrains/Exposed/blob/main/exposed-core/src/main/kotlin/org/jetbrains/exposed/sql/statements/StatementInterceptor.kt) that allows you to implement your own logic before and after these specific steps in a statement's lifecycle.
+
+`registerInterceptor()` and `unregisterInterceptor()` can be used to enable and disable a custom interceptor in a single transaction.
+
+To use a custom interceptor that acts on all transactions, extend the `GlobalStatementInterceptor` class instead. Exposed uses the Java SPI ServiceLoader to discover and load any implementations of this class. In this situation, a new file should be created in the *resources* folder named: `META-INF/services/org.jetbrains.exposed.sql.statements.GlobalStatementInterceptor`. The contents of this file should be the fully qualified class names of all custom implementations.
