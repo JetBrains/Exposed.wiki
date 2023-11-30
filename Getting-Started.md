@@ -17,17 +17,17 @@
     <dependency>
       <groupId>org.jetbrains.exposed</groupId>
       <artifactId>exposed-core</artifactId>
-      <version>0.44.0</version>
+      <version>0.45.0</version>
     </dependency>
     <dependency>
       <groupId>org.jetbrains.exposed</groupId>
       <artifactId>exposed-dao</artifactId>
-      <version>0.44.0</version>
+      <version>0.45.0</version>
     </dependency>
     <dependency>
       <groupId>org.jetbrains.exposed</groupId>
       <artifactId>exposed-jdbc</artifactId>
-      <version>0.44.0</version>
+      <version>0.45.0</version>
     </dependency>
 </dependencies>
 
@@ -35,7 +35,7 @@
 
 ### Gradle Kotlin Script
 
-If you're using older version of Gradle, add the following to your `build.gradle` file.
+If you're using an older version of Gradle, add the following to your `build.gradle` file:
 
 ```
 repositories {
@@ -44,13 +44,13 @@ repositories {
   mavenCentral()
 }
 dependencies {
-  implementation("org.jetbrains.exposed", "exposed-core", "0.44.0")
-  implementation("org.jetbrains.exposed", "exposed-dao", "0.44.0")
-  implementation("org.jetbrains.exposed", "exposed-jdbc", "0.44.0")
+  implementation("org.jetbrains.exposed", "exposed-core", "0.45.0")
+  implementation("org.jetbrains.exposed", "exposed-dao", "0.45.0")
+  implementation("org.jetbrains.exposed", "exposed-jdbc", "0.45.0")
 }
 ```
 
-If you're using newer versions of Gradle, you can add the following to your `build.gradle.kts`.
+If you're using newer versions of Gradle, you can add the following to your `build.gradle.kts`:
 
 ```
 val exposedVersion: String by project
@@ -61,13 +61,13 @@ dependencies {
 }
 ```
 
-And the version in your `gradle.properties`
+And the version in your `gradle.properties` file:
 
 ```
-exposedVersion=0.44.0
+exposedVersion=0.45.0
 ```
 
-- Note: There are another modules. Detailed information located in [[Modules Documentation|LibDocumentation]] section.
+- Note: Other modules are available. Detailed information about them is located in the [[Modules Documentation|LibDocumentation]] section.
 
 ## Getting Started
 
