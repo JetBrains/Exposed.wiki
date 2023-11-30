@@ -36,7 +36,7 @@ val documentsWithContent = transaction {
 }
 ```
 
-### Working with a multiple databases
+### Working with multiple databases
 _This functionality supported since 0.10.1 version_
 
 When you want to work with different databases then you have to store database reference returned by `Database.connect()` and provide it to `transaction` function as first parameter.
@@ -181,10 +181,10 @@ This function will accept the same parameters as `newSuspendedTransaction()` abo
 
 ### Advanced parameters and usage
 
-For specific functionality, transactions can be created with the additional parameters: `transactionIsolation`, `repetitionAttempts` and `db`:
+For specific functionality, transactions can be created with the additional parameters: `transactionIsolation`, `readOnly`, and `db`:
 
 ```kotlin
-transaction (Connection.TRANSACTION_SERIALIZABLE, 2) {
+transaction (Connection.TRANSACTION_SERIALIZABLE, true, db = db) {
     // DSL/DAO operations go here
 }
 ```
@@ -195,7 +195,43 @@ transaction (Connection.TRANSACTION_SERIALIZABLE, 2) {
 * **TRANSACTION_REPEATABLE_READ**: The default setting for Exposed transactions. Prevents both dirty and non-repeatable reads, but still allows for phantom reads. A _phantom read_ is when a transaction ("Transaction A") selects a list of rows through a `WHERE` clause, another transaction ("Transaction B") performs an `INSERT` or `DELETE` with a row that satisfies Transaction A's `WHERE` clause, and Transaction A selects using the same WHERE clause again, resulting in an inconsistency.
 * **TRANSACTION_SERIALIZABLE**: The strictest setting. Prevents dirty reads, non-repeatable reads, and phantom reads.
 
-**db** parameter is optional and used to select database where transaction should be settled (see section above).
+**readOnly:** This parameter indicates whether any database connection used by the transaction is in read-only mode, and is set to `false` by default. Much like with `transactionIsolation`, this value is not directly used by Exposed, but is simply relayed to the database.
+
+**db:** This parameter is optional and is used to select the database where the transaction should be settled ([see section above](#Working-with-multiple-databases)).
+
+**Transaction Repetition Attempts**
+
+Transactions also provide a property, `repetitionAttempts`, which sets the number of retries that should be made if an SQLException occurs inside the `transaction` block. If this property is not set, any default value provided in `DatabaseConfig` will be used instead:
+```kotlin
+val db = Database.connect(
+    datasource = datasource,
+    databaseConfig = DatabaseConfig {
+        defaultRepetitionAttempts = 3
+    }
+)
+
+// property set in transaction block overrides default DatabaseConfig
+transaction(db = db) {
+    repetitionAttempts = 25
+    // operation that may need multiple attempts
+}
+```
+If this property is set to a value greater than 0, `minRepetitionDelay` and `maxRepetitionDelay` can also be set in the transaction block to indicate the minimum and maximum number of milliseconds to wait before retrying.
+
+**Transaction Query Timeout**
+
+Another advanced property available in a transaction block is `queryTimeout`. This sets the number of seconds to wait for each statement in the block to execute before timing out:
+```kotlin
+transaction {
+    queryTimeout = 3
+    try {
+        // operation that may run for more than 3 seconds
+    } catch (cause: ExposedSQLException) {
+        // logic to perform if execution timed out
+    }
+}
+```
+**Note** As is the case for `transactionIsolation` and `readOnly` properties, this value is not directly managed by Exposed, but is simply relayed to the JDBC driver. Some drivers may not support implementing this limit.
 
 ### Statement Interceptors
 
