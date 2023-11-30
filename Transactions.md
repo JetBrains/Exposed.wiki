@@ -65,78 +65,119 @@ TransactionManager.defaultDatabase = db
 ```
 
 ### Using nested transactions
-Since Exposed 0.16.1 it is possible to use nested transactions. To enable this feature you should set `useNestedTransactions` on desire `Database` instance to `true`.
+By default, a nested `transaction` block shares the transaction resources of its parent `transaction` block, so any effect on the child affects the parent:
+```kotlin
+val db = Database.connect()
+db.useNestedTransactions = false // set by default
 
-After that any exception that happens within `transaction` block will not rollback the whole transaction but only the code inside current `transaction`. 
-Exposed uses SQL `SAVEPOINT` functionality to mark current transaction at the begining of `transaction` block and release it on exit from it. 
+transaction {
+    println("Transaction # ${this.id}") // Transaction # 1
+    FooTable.insert{ it[id] = 1 }
+    println(FooTable.selectAll().count()) // 1
+    
+    transaction {
+        println("Transaction # ${this.id}") // Transaction # 1
+        FooTable.insert{ it[id] = 2 }
+        println(FooTable.selectAll().count()) // 2
+    
+        rollback() 
+    }
 
-Using savepoint could affect performance, so please read documentation on DBMS you use for more details.
+    println(FooTable.selectAll().count()) // 0
+}
+```
+
+Since Exposed 0.16.1 it is possible to use nested transactions as separate transactions by setting `useNestedTransactions = true` on the desired `Database` instance.
+
+After that any exception or rollback operation that happens within a `transaction` block will not rollback the whole transaction but only the code inside the current `transaction`. 
+Exposed uses SQL `SAVEPOINT` functionality to mark the current transaction at the beginning of a `transaction` block and release it on exit. 
+
+Using savepoints could affect performance, so please read the documentation on your DBMS for more details.
 
 ```kotlin
 val db = Database.connect()
 db.useNestedTransactions = true
 
 transaction {
+    println("Transaction # ${this.id}") // Transaction # 1
     FooTable.insert{ it[id] = 1 }
+    println(FooTable.selectAll().count()) // 1
     
-    var idToInsert = 0
-    transaction { // nested transaction
-        idToInsert++
-        // On the first insert it will fail with unique constraint exception and will rollback to the `nested transaction` and then insert a new record with id = 2
-        FooTable.insert{ it[id] = idToInsert } 
+    transaction {
+        println("Transaction # ${this.id}") // Transaction # 2
+        FooTable.insert{ it[id] = 2 }
+        println(FooTable.selectAll().count()) // 2
+    
+        rollback() 
     }
+
+    println(FooTable.selectAll().count()) // 1
 }
 ```
 
 ### Working with Coroutines
-In the modern world non-blocking and asynchronous code is popular. Kotlin has [Coroutines](https://kotlinlang.org/docs/reference/coroutines-overview.html) that give you an imperative way of asynchronous code writing. Most of Kotlin frameworks (like [ktor](https://ktor.io)) have built-in support for Coroutines while Exposed is mostly blocking. 
+In the modern world non-blocking and asynchronous code is popular. Kotlin has [Coroutines](https://kotlinlang.org/docs/reference/coroutines-overview.html), which provide an imperative way to write asynchronous code. Most Kotlin frameworks (like [Ktor](https://ktor.io)) have built-in support for coroutines, while Exposed is mostly blocking. 
 
 Why? 
 
-Because Exposed uses JDBC-api to interact with databases that was designed in an era of blocking apis. What's more, Exposed store some values in thread-local variables while Coroutines could (and will) be executed in different threads. 
+Because Exposed interacts with databases using JDBC API, which was designed in an era of blocking APIs. Additionally, Exposed stores some values in thread-local variables while coroutines could (and will) be executed in different threads. 
 
-Since Exposed 0.15.1 there are bridge functions that will give you a safe way to interact with Exposed within `suspend` blocks: `newSuspendedTransaction/Transaction.suspendedTransaction` have same parameters as a blocking `transaction` function but will allow you to provide `CoroutineDispatcher` in which function will be executed. If context is not provided your code will be executed within current `coroutineContext`.
+Since Exposed 0.15.1, bridge functions are available that give you a safe way to interact with Exposed within `suspend` blocks: `newSuspendedTransaction()` and `Transaction.withSuspendTransaction()`. These have the same parameters as a blocking `transaction()` but allow you to provide a `CoroutineContext` argument that explicitly specifies the `CoroutineDispatcher` in which the function will be executed. If context is not provided your code will be executed within the current `CoroutineContext`.
 
-Sample usage looks like:
+Here is an example that uses these 3 types of transactions:
 ```kotlin
-runBlocking {
-    transaction {    
-        SchemaUtils.create(FooTable) // Table will be created on a current thread
-    
+transaction {
+    println("Transaction # ${this.id}") // Transaction # 1
+    SchemaUtils.create(FooTable) // Table will be created on a current thread
+
+    runBlocking {
         newSuspendedTransaction(Dispatchers.Default) {
-            FooTable.insert { it[id] = 1 } // This insert will be executed in one of Default dispatcher threads
-    
-            suspendedTransaction {
-                val id = FooTable.select { FooTable.id eq 1 }.single()()[FooTable.id] // This select also will be executed on some thread from Default dispatcher using the same transaction
+            println("Transaction # ${this.id}") // Transaction # 2
+            FooTable.insert { it[id] = 1 }  // This insert will be executed in one of the Default dispatcher threads
+
+            withSuspendTransaction {
+                println("Transaction # ${this.id}") // Transaction # 2
+                // This select also will be executed on some thread from Default dispatcher using the same transaction as its parent
+                FooTable.select { FooTable.id eq 1 }.single()[FooTable.id]
             }
         }
-    
-        val result = newSuspendedTransaction(Dispatchers.IO) {
-            FooTable.select { FooTable.id eq 1 }.single()[H2Tests.Testing.id] // This select will be executed on some thread from IO dispatcher using the same transaction
-        }
     }
-}
 
+    transaction {
+        println("Transaction # ${this.id}") // Transaction # 1
+    }
+
+    runBlocking {
+        val result = newSuspendedTransaction(Dispatchers.IO) {
+            println("Transaction # ${this.id}") // Transaction # 3
+            FooTable.select { FooTable.id eq 1 }.single()[FooTable.id] // This select will be executed on some thread from IO dispatcher
+        }
+        println("Result: $result") // Result: 1
+    }
+
+    SchemaUtils.drop(Testing)
+}
 ```  
 
-Please note what such code remains blocking (as it still uses JDBC) and you should not try to share a transaction between multiple threads as it will lead to undefined behaviour.
+Please note that such code remains blocking (as it still uses JDBC) and you should not try to share a transaction between multiple threads as it may lead to undefined behaviour.
 
-If you desire to execute some code asynchronously and use the result later in your code take a look at `suspendedTransactionAsync` function.
+If you desire to execute some code asynchronously and use the result later, take a look at `suspendedTransactionAsync()`:
 
 ```kotlin
-val launchResult = suspendedTransactionAsync(Dispatchers.IO, db = db) {
-    FooTable.insert{}
+runBlocking {
+    val launchResult = suspendedTransactionAsync(Dispatchers.IO) {
+        FooTable.insert { it[id] = 2 }
 
-    FooTable.select { FooTable.id eq 1 }.singleOrNull()?.getOrNull(Testing.id)
+        FooTable.select { FooTable.id eq 2 }.singleOrNull()?.getOrNull(FooTable.id)
+    }
+    
+    println("Async result: " + (launchResult.await() ?: -1)) // Async result: 2
 }
-
-println("Result: " + (launchResult.await() ?: -1))
-
 ```
 
-This function will accept the same parameters as `newSuspendedTransaction` above but returns `Deferred` which you could `await` on to achieve your result. 
+This function will accept the same parameters as `newSuspendedTransaction()` above but returns its future result as an implementation of `Deferred`, which you can `await` on to achieve your result. 
 
-`suspendedTransactionAsync` is always executed in new transaction to prevent concurrency issues when queries execution order could be changed by `CoroutineDispatcher`. 
+**Note:** `newSuspendedTransaction` and `suspendedTransactionAsync` are always executed in a new transaction to prevent concurrency issues when query execution order could be changed by the `CoroutineDispatcher`. This means that nesting these suspend transactions may not result in the same behavior as nested `transaction`s (when `useNestedTransactions = false`), as was shown in [the previous section](#Using-nested-transactions).
 
 ### Advanced parameters and usage
 
