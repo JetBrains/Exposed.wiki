@@ -58,7 +58,7 @@ dependencies {
 ### Exposed 0.18.1 and higher
 To move forward and support such features as Java 8 Time, async drivers and so on it was decided to split Exposed into more specific modules. It will allow you to take the only modules you need and will add flexibility in the future.
 
-At the moment `Exposed` coexists of provided modules
+At the moment `Exposed` provides these modules:
 * exposed-core - base module, which contains both DSL api along with mapping
 * exposed-dao - DAO api 
 * exposed-jdbc - transport level implementation based on Java JDBC API
@@ -68,6 +68,8 @@ At the moment `Exposed` coexists of provided modules
 * exposed-money - extensions to support MonetaryAmount from "javax.money:money-api"
 * exposed-crypt - provides additional column types to store encrypted data in DB and encode/decode it on client-side
 * exposed-json - JSON and JSONB data type extensions (see [[How to use Json and JsonB types|DataTypes#how-to-use-json-and-jsonb-types]])
+* spring-transaction - transaction manager implementation built on top of Spring's standard transaction workflow
+* exposed-spring-boot-starter - provides the core, dao, and spring-transaction modules, along with Spring Boot's Data JDBC module
 
 Dependencies mapping listed bellow is similar (by functionality) to the previous versions:
 #### Maven
@@ -77,27 +79,27 @@ Dependencies mapping listed bellow is similar (by functionality) to the previous
   <dependency>
     <groupId>org.jetbrains.exposed</groupId>
     <artifactId>exposed-core</artifactId>
-    <version>0.43.0</version>
+    <version>0.45.0</version>
   </dependency>
   <dependency>
     <groupId>org.jetbrains.exposed</groupId>
     <artifactId>exposed-dao</artifactId>
-    <version>0.43.0</version>
+    <version>0.45.0</version>
   </dependency>
   <dependency>
     <groupId>org.jetbrains.exposed</groupId>
     <artifactId>exposed-jdbc</artifactId>
-    <version>0.43.0</version>
+    <version>0.45.0</version>
   </dependency>
   <dependency>
     <groupId>org.jetbrains.exposed</groupId>
     <artifactId>exposed-jodatime</artifactId>
-    <version>0.43.0</version>
+    <version>0.45.0</version>
   </dependency>
   <dependency>
     <groupId>org.jetbrains.exposed</groupId>
     <artifactId>exposed-java-time</artifactId>
-    <version>0.43.0</version>
+    <version>0.45.0</version>
   </dependency>
 </dependencies>
 
@@ -106,12 +108,12 @@ Dependencies mapping listed bellow is similar (by functionality) to the previous
 #### Gradle Groovy
 ```groovy
 dependencies {
-  implementation 'org.jetbrains.exposed:exposed-core:0.43.0'
-  implementation 'org.jetbrains.exposed:exposed-dao:0.43.0'
-  implementation 'org.jetbrains.exposed:exposed-jdbc:0.43.0'
-  implementation 'org.jetbrains.exposed:exposed-jodatime:0.43.0'
+  implementation 'org.jetbrains.exposed:exposed-core:0.45.0'
+  implementation 'org.jetbrains.exposed:exposed-dao:0.45.0'
+  implementation 'org.jetbrains.exposed:exposed-jdbc:0.45.0'
+  implementation 'org.jetbrains.exposed:exposed-jodatime:0.45.0'
   // or
-  implementation 'org.jetbrains.exposed:exposed-java-time:0.43.0'
+  implementation 'org.jetbrains.exposed:exposed-java-time:0.45.0'
 }
 ```
 #### Gradle Kotlin DSL
@@ -129,7 +131,7 @@ dependencies {
 ```
 and in `gradle.properties`
 ```
-exposedVersion=0.43.0
+exposedVersion=0.45.0
 ```
 
 ### JDBC driver and logging
@@ -137,9 +139,9 @@ You also need a JDBC driver for the database system you are using (see [[Databas
 ```kotlin
 dependencies {
     // for H2
-    implementation("com.h2database:h2:2.1.214")
+    implementation("com.h2database:h2:2.2.220")
     // for logging (StdOutSqlLogger), see
     // http://www.slf4j.org/codes.html#StaticLoggerBinder
-    implementation("org.slf4j:slf4j-nop:1.7.30")
+    implementation("org.slf4j:slf4j-nop:1.7.36")
 }
 ```
