@@ -13,7 +13,6 @@ This wiki contains the following pages:
   * [[DAO API|DAO]]
   * [[Modules Documentation|LibDocumentation]]
   * [[Frequently Asked Questions|FAQ]]
-  * [[Migration Guide|Migration-Guide]]
 
 
 Currently supported database dialects are:
