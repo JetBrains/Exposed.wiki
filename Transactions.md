@@ -14,7 +14,7 @@ Although you can modify variables from your code within the transaction block, `
 
 ```kotlin
 val jamesList = transaction {
-    Users.select { Users.firstName eq "James" }.toList()
+    Users.selectAll().where { Users.firstName eq "James" }.toList()
 }
 // jamesList is now a List<ResultRow> containing Users data
 ```
@@ -46,10 +46,10 @@ val db2 = connect("jdbc:h2:mem:db2;DB_CLOSE_DELAY=-1;", "org.h2.Driver", "root",
 transaction(db1) {
    ...
    val result = transaction(db2) {
-      Table1.select{ }.map { it[Table1.name] }
+      Table1.selectAll().where { }.map { it[Table1.name] }
    }
    
-   val count = Table2.select { Table2.name inList result }.count()
+   val count = Table2.selectAll().where { Table2.name inList result }.count()
 }
 ```
 
@@ -138,7 +138,7 @@ transaction {
             withSuspendTransaction {
                 println("Transaction # ${this.id}") // Transaction # 2
                 // This select also will be executed on some thread from Default dispatcher using the same transaction as its parent
-                FooTable.select { FooTable.id eq 1 }.single()[FooTable.id]
+                FooTable.selectAll().where { FooTable.id eq 1 }.single()[FooTable.id]
             }
         }
     }
@@ -150,7 +150,7 @@ transaction {
     runBlocking {
         val result = newSuspendedTransaction(Dispatchers.IO) {
             println("Transaction # ${this.id}") // Transaction # 3
-            FooTable.select { FooTable.id eq 1 }.single()[FooTable.id] // This select will be executed on some thread from IO dispatcher
+            FooTable.selectAll().where { FooTable.id eq 1 }.single()[FooTable.id] // This select will be executed on some thread from IO dispatcher
         }
         println("Result: $result") // Result: 1
     }
@@ -168,7 +168,7 @@ runBlocking {
     val launchResult = suspendedTransactionAsync(Dispatchers.IO) {
         FooTable.insert { it[id] = 2 }
 
-        FooTable.select { FooTable.id eq 2 }.singleOrNull()?.getOrNull(FooTable.id)
+        FooTable.selectAll().where { FooTable.id eq 2 }.singleOrNull()?.getOrNull(FooTable.id)
     }
     
     println("Async result: " + (launchResult.await() ?: -1)) // Async result: 2
