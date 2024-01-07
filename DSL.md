@@ -150,35 +150,9 @@ compoundAnd()
 compoundOr()
 ```
 ## Conditional where
-It is a rather common case to have a query with a `WHERE` clause that depends on some other code's conditions. Moreover, independent or nested conditions could make it more complicated to prepare such `WHERE` clauses. 
-Let's imagine that we have a form on a website where a user can optionally filter "Star Wars" films by a director and/or a sequel.
-In Exposed version before 0.8.1 you had to code it like:
-```Kotlin 
-val condition = when {
-    directorName != null && sequelId != null ->
-        Op.build { StarWarsFilms.director eq directorName and (StarWarsFilms.sequelId eq sequelId) }
-    directorName != null ->
-        Op.build { StarWarsFilms.director eq directorName }
-    sequelId != null ->
-        Op.build { StarWarsFilms.sequelId eq sequelId }
-    else -> null
-}
-val query = condition?.let { StarWarsFilms.select(condition) } ?: StarWarsFilms.selectAll()
-```
-or 
-```Kotlin
-val query = when {
-    directorName != null && sequelId != null ->
-        StarWarsFilms.select { StarWarsFilms.director eq directorName and (StarWarsFilms.sequelId eq sequelId) }
-    directorName != null ->
-        StarWarsFilms.select { StarWarsFilms.director eq directorName }
-    sequelId != null ->
-        StarWarsFilms.select { StarWarsFilms.sequelId eq sequelId }
-    else -> StarWarsFilms.selectAll()
-}
-```
-This is a very primitive example, but you should get the main idea about the problem.
-Now let's try to write the same query in a more simple way (`andWhere` function available since 0.10.5):
+It is a rather common case to have a query with a `WHERE` clause that depends on some other code's conditions. Moreover, independent or nested conditions could make it more complicated to prepare such `WHERE` clauses.
+
+Let's imagine that we have a form on a website where a user can optionally filter "Star Wars" films by a director and/or a sequel. This can be done using the `andWhere` function:
 ```kotlin
 val query = StarWarsFilms.selectAll()
 directorName?.let {
@@ -189,7 +163,7 @@ sequelId?.let {
 }
 ```
 But what if we want to conditionally select from another table and join it only when a condition is true? 
-You have to use `adjustColumnSet()` and `adjustSelect()` functions (available since 0.8.1) which allows to extend and modify `join` and `select` parts of a query (see kdoc on that functions):
+You have to use `adjustColumnSet()` and `adjustSelect()` functions which allows to extend and modify `join` and `select` parts of a query:
 ```kotlin
 actorName?.let {
     query.adjustColumnSet { innerJoin(Actors, { StarWarsFilms.sequelId }, { Actors.sequelId }) }
