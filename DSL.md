@@ -62,28 +62,29 @@ val rowCount: Int = insertStatement.insertedCount
 ```
 ### Read
 ```kotlin
-val query: Query = StarWarsFilms.select { StarWarsFilms.sequelId eq 8 }
+val query: Query = StarWarsFilms.selectAll().where { StarWarsFilms.sequelId eq 8 }
 ```
-`Query` inherits `Iterable` so it is possible to traverse it with map/foreach etc'. For example:
+`Query` inherits `Iterable` so it is possible to traverse it with `map` or `forEach`, etc. For example:
 ```kotlin
-StarWarsFilms.select { StarWarsFilms.sequelId eq 8 }.forEach {
+StarWarsFilms.selectAll().where { StarWarsFilms.sequelId eq 8 }.forEach {
   println(it[StarWarsFilms.name])
 }
 ```
-There is `slice` function which allows you to select specific columns or/and expressions.
+There is `select()` function which allows you to select specific columns or/and expressions:
 ```kotlin
-val filmAndDirector = StarWarsFilms.
-   slice(StarWarsFilms.name, StarWarsFilms.director).
-   selectAll().map {
+val filmAndDirector = StarWarsFilms
+   .select(StarWarsFilms.name, StarWarsFilms.director)
+   .map {
       it[StarWarsFilms.name] to it[StarWarsFilms.director]
    }
 ```
 If you want to select only distinct value then use `withDistinct()` function:
 ```kotlin
-val directors = StarWarsFilms.
-   slice(StarWarsFilms.director).
-   select { StarWarsFilms.sequelId less 5 }.
-   withDistinct().map {
+val directors = StarWarsFilms
+   .select(StarWarsFilms.director)
+   .where { StarWarsFilms.sequelId less 5 }
+   .withDistinct()
+   .map {
       it[StarWarsFilms.director]
    }
 ```
@@ -149,7 +150,7 @@ compoundAnd()
 compoundOr()
 ```
 ## Conditional where
-It is a rather common case to have a query with a `where` clause that depends on some other code's conditions. Moreover, independent or nested conditions could make it more complicated to prepare such `where` clauses. 
+It is a rather common case to have a query with a `WHERE` clause that depends on some other code's conditions. Moreover, independent or nested conditions could make it more complicated to prepare such `WHERE` clauses. 
 Let's imagine that we have a form on a website where a user can optionally filter "Star Wars" films by a director and/or a sequel.
 In Exposed version before 0.8.1 you had to code it like:
 ```Kotlin 
@@ -178,7 +179,7 @@ val query = when {
 ```
 This is a very primitive example, but you should get the main idea about the problem.
 Now let's try to write the same query in a more simple way (`andWhere` function available since 0.10.5):
-```Kotlin
+```kotlin
 val query = StarWarsFilms.selectAll()
 directorName?.let {
     query.andWhere { StarWarsFilms.director eq it }
@@ -188,37 +189,37 @@ sequelId?.let {
 }
 ```
 But what if we want to conditionally select from another table and join it only when a condition is true? 
-You have to use `adjustColumnSet` and `adjustSlice` functions (available since 0.8.1) which allows to extend and modify `join` and `slice` parts of a query (see kdoc on that functions):
-```Kotlin
+You have to use `adjustColumnSet()` and `adjustSelect()` functions (available since 0.8.1) which allows to extend and modify `join` and `select` parts of a query (see kdoc on that functions):
+```kotlin
 actorName?.let {
-    query.adjustColumnSet { innerJoin(Actors, {StarWarsFilms.sequelId}, {Actors.sequelId}) }
-        .adjustSlice { slice(fields + Actors.columns) }
+    query.adjustColumnSet { innerJoin(Actors, { StarWarsFilms.sequelId }, { Actors.sequelId }) }
+        .adjustSelect { select(fields + Actors.columns) }
         .andWhere { Actors.name eq actorName }
 }
 ```
 ### Check for a match in a pattern
 ```kotlin
-StarWarsFilms.select { StarWarsFilms.name like "The %" }
+StarWarsFilms.selectAll().where { StarWarsFilms.name like "The %" }
 ```
 `notLike` is also available to check for expressions that do not match the provided pattern.
 
 To perform a pattern match that supports regular expressions, use `regexp` instead:
 ```kotlin
-StarWarsFilms.select { StarWarsFilms.name regexp "^The(\\s\\w+){2}\$" }
+StarWarsFilms.selectAll().where { StarWarsFilms.name regexp "^The(\\s\\w+){2}\$" }
 ```
 ### Check for a match in a range
 ```kotlin
-StarWarsFilms.select { StarWarsFilms.sequelId.between(4, 6) }
+StarWarsFilms.selectAll().where { StarWarsFilms.sequelId.between(4, 6) }
 ```
 The `between` operator returns `true` if the expression is between the lower and upper range values (inclusive). Date and time values are also supported as arguments.
 ### Check for a match in a collection
 ```kotlin
-StarWarsFilms.select { StarWarsFilms.sequelId inList listOf(6, 4) }
+StarWarsFilms.selectAll().where { StarWarsFilms.sequelId inList listOf(6, 4) }
 ```
 `inList` also accepts multiple expressions to check for equality, either as a Pair or a Triple:
 ```kotlin
 val topRated = listOf(5 to "Empire Strikes Back", 4 to "A New Hope")
-StarWarsFilms.select {
+StarWarsFilms.selectAll().where {
     StarWarsFilms.sequelId to StarWarsFilms.name inList topRated
 }
 ```
@@ -226,7 +227,7 @@ StarWarsFilms.select {
 ## Count
 `count()` is a method of `Query` that is used like below example:
 ```kotlin
-val count = StarWarsFilms.select { StarWarsFilms.sequelId eq  8 }.count()
+val count = StarWarsFilms.selectAll().where { StarWarsFilms.sequelId eq 8 }.count()
 ```
 ## Order-by
 Order-by accepts a list of columns mapped to boolean indicates if sorting should be ascending or descending.
@@ -235,11 +236,10 @@ Example:
 StarWarsFilms.selectAll().orderBy(StarWarsFilms.sequelId to SortOrder.ASC)
 ```
 ## Group-by
-In group-by, define fields and their functions (such as `count`) by the `slice()` method.
+In group-by, define fields and their functions (such as `count`) by the `select()` method.
 ```kotlin
 StarWarsFilms
-  .slice(StarWarsFilms.sequelId.count(), StarWarsFilms.director)
-  .selectAll()
+  .select(StarWarsFilms.sequelId.count(), StarWarsFilms.director)
   .groupBy(StarWarsFilms.director)
 ```
 Available functions are:
@@ -255,7 +255,7 @@ average
 You can use limit function to prevent loading large data sets or use it for pagination with second `offset` parameter.
 ```kotlin
 // Take 2 films after the first one.
-StarWarsFilms.select { StarWarsFilms.sequelId eq Actors.sequelId }.limit(2, offset = 1)
+StarWarsFilms.selectAll().where { StarWarsFilms.sequelId eq Actors.sequelId }.limit(2, offset = 1)
 ```
 ## Join
 For the join examples below, consider the following tables:
@@ -278,31 +278,27 @@ object Roles : Table() {
 Join to count how many actors star in each movie:
 ```kotlin
 Actors.join(StarWarsFilms, JoinType.INNER, onColumn = Actors.sequelId, otherColumn = StarWarsFilms.sequelId)
-  .slice(Actors.name.count(), StarWarsFilms.name)
-  .selectAll()
+  .select(Actors.name.count(), StarWarsFilms.name)
   .groupBy(StarWarsFilms.name)
 ``` 
 Instead of specifying `onColumn` and `otherColumn`, `additionalConstraint` can be used (and allows specifying 
 other types of join conditions).
 ```kotlin
 Actors.join(StarWarsFilms, JoinType.INNER, additionalConstraint = {StarWarsFilms.sequelId eq Actors.sequelId})
-  .slice(Actors.name.count(), StarWarsFilms.name)
-  .selectAll()
+  .select(Actors.name.count(), StarWarsFilms.name)
   .groupBy(StarWarsFilms.name)
 ```
 When joining on a foreign key, the more concise `innerJoin` can be used:
 ```kotlin
 (Actors innerJoin Roles)
-  .slice(Roles.characterName.count(), Actors.name)
-  .selectAll()
+  .select(Roles.characterName.count(), Actors.name)
   .groupBy(Actors.name)
   .toList()
 ```
 This is equivalent to the following:
 ```kotlin
 Actors.join(Roles, JoinType.INNER, onColumn = Actors.id, otherColumn = Roles.actorId)
-  .slice(Roles.characterName.count(), Actors.name)
-  .selectAll()
+  .select(Roles.characterName.count(), Actors.name)
   .groupBy(Actors.name)
   .toList()
 ```
@@ -311,14 +307,14 @@ You can combine the results of multiple queries using using `.union(...)`.
 Per the SQL specification, the queries must have the same number of columns, and not be marked for update.
 Subqueries may be combined when supported by the database.
 ```kotlin
-val lucasDirectedQuery = StarWarsFilms.slice(StarWarsFilms.name).select { StarWarsFilms.director eq "George Lucas" }
-val abramsDirectedQuery = StarWarsFilms.slice(StarWarsFilms.name).select { StarWarsFilms.director eq "J.J. Abrams" }
+val lucasDirectedQuery = StarWarsFilms.select(StarWarsFilms.name).where { StarWarsFilms.director eq "George Lucas" }
+val abramsDirectedQuery = StarWarsFilms.select(StarWarsFilms.name).where { StarWarsFilms.director eq "J.J. Abrams" }
 val filmNames = lucasDirectedQuery.union(abramsDirectedQuery).map { it[StarWarsFilms.name] }
 ```
 Only unique rows are returned by default. Duplicates may be returned using `.unionAll()`.
 ```kotlin
-val lucasDirectedQuery = StarWarsFilms.slice(StarWarsFilms.name).select { StarWarsFilms.director eq "George Lucas" }
-val originalTrilogyQuery = StarWarsFilms.slice(StarWarsFilms.name).select { StarWarsFilms.sequelId inList (3..5) }
+val lucasDirectedQuery = StarWarsFilms.select(StarWarsFilms.name).where { StarWarsFilms.director eq "George Lucas" }
+val originalTrilogyQuery = StarWarsFilms.select(StarWarsFilms.name).where { StarWarsFilms.sequelId inList (3..5) }
 val filmNames = lucasDirectedQuery.unionAll(originalTrilogyQuery).map { it[StarWarsFilms.name] }
 ```
 ## Alias
@@ -333,21 +329,18 @@ Also, aliases allow you to use the same table in a join multiple times:
 val sequelTable = StarWarsFilms.alias("sql")
 val originalAndSequelNames = StarWarsFilms
     .innerJoin(sequelTable, { StarWarsFilms.sequelId }, { sequelTable[StarWarsFilms.id] })
-    .slice(StarWarsFilms.name, sequelTable[StarWarsFilms.name])
-    .selectAll()
+    .select(StarWarsFilms.name, sequelTable[StarWarsFilms.name])
     .map { it[StarWarsFilms.name] to it[sequelTable[StarWarsFilms.name]] }
 ```
 And they can be used when selecting from sub-queries:
 ```kotlin
 val starWarsFilms = StarWarsFilms
-    .slice(StarWarsFilms.id, StarWarsFilms.name)
-    .selectAll()
+    .select(StarWarsFilms.id, StarWarsFilms.name)
     .alias("swf")
 val id = starWarsFilms[StarWarsFilms.id]
 val name = starWarsFilms[StarWarsFilms.name]
 starWarsFilms
-    .slice(id, name)
-    .selectAll()
+    .select(id, name)
     .map { it[id] to it[name] }
 ```
 ## Schema
@@ -404,7 +397,7 @@ val id = StarWarsFilms.insertAndGetId {
 }
 ```
 ```Kotlin
-val firstValue = StarWarsFilms.slice(nextVal).selectAll().single()[nextVal]
+val firstValue = StarWarsFilms.select(nextVal).single()[nextVal]
 ```
 ## Batch Insert
 Batch Insert allow mapping a list of entities into DB raws in one sql statement. It is more efficient than inserting one by one as it initiates only one statement. Here is an example that uses a simple list:
@@ -448,12 +441,12 @@ If you want to check if the `rewriteBatchedInserts` + `batchInsert` is working c
 If you want to use `INSERT INTO ... SELECT ` SQL clause try Exposed analog `Table.insert(Query)`.
 ```kotlin
 val substring = users.name.substring(1, 2)
-cities.insert(users.slice(substring).selectAll().orderBy(users.id).limit(2))
+cities.insert(users.select(substring).orderBy(users.id).limit(2))
 ```
 By default it will try to insert into all non auto-increment `Table` columns in the order they are defined in the Table instance. If you want to specify columns or change the order, provide a list of columns as second parameter:
 ```kotlin
 val userCount = users.selectAll().count()
-users.insert(users.slice(stringParam("Foo"), Random().castTo<String>(VarCharColumnType()).substring(1, 10)).selectAll(), columns = listOf(users.name, users.id))
+users.insert(users.select(stringParam("Foo"), Random().castTo<String>(VarCharColumnType()).substring(1, 10)), columns = listOf(users.name, users.id))
 ```
 
 ## Insert Or Ignore
@@ -549,5 +542,3 @@ Unlike Insert or Update, none of the supporting databases allows a `WHERE` claus
 The values specified in the statement block will be used for the insert statement and any omitted columns are set to their default values, if applicable.
 
 **Note:** In the example above, if the original row was inserted with a user-defined `rating`, then `replace()` was executed with a new query that omitted a new value for `rating`, the newly inserted row would store the default `rating` value. This is because the old row was completely deleted first.
-
-
