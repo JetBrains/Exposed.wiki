@@ -1,4 +1,4 @@
-### Working with Database and DataSource
+## Working with Database and DataSource
 Every database access using Exposed is started by obtaining a connection and creating a transaction.  
 First of all, you have to tell Exposed how to connect to a database by using the `Database.connect` function. 
 It won't create a real database connection but will only provide a descriptor for future usage.
@@ -9,7 +9,7 @@ Use the following to get a Database instance by simply providing connection para
 ```kotlin
 val db = Database.connect("jdbc:h2:mem:test", driver = "org.h2.Driver")
 ```
-It is also possible to provide `javax.sql.DataSource` for advanced behaviors such as connection pooling:
+It is also possible to provide `javax.sql.DataSource` for advanced behaviors such as connection pooling (see the [HikariCP section](#hikaricp)):
 ```kotlin
 val db = Database.connect(dataSource)
 ```
@@ -22,7 +22,7 @@ object DbSettings {
    }
 }
 ```
-### DataSource
+## DataSource
 * PostgreSQL
 ```kotlin
 Database.connect("jdbc:postgresql://localhost:12346/test", driver = "org.postgresql.Driver", 
@@ -50,21 +50,6 @@ Database.connect("jdbc:mariadb://localhost:3306/test", driver = "org.mariadb.jdb
                  user = "root", password = "your_pwd")  
 //Gradle
 implementation("org.mariadb.jdbc:mariadb-java-client:3.3.1")
-```
-* MySQL with JDBC driver + Hikari pooling
-```kotlin
-val config = HikariConfig().apply {
-    jdbcUrl         = "jdbc:mysql://localhost/dbname"
-    driverClassName = "com.mysql.cj.jdbc.Driver"
-    username        = "username"
-    password        = "secret"
-    maximumPoolSize = 10
-}
-val dataSource = HikariDataSource(config)
-Database.connect(dataSource)
-// Gradle
-implementation "mysql:mysql-connector-java:8.0.30"
-implementation "com.zaxxer:HikariCP:4.0.3"
 ```
 * Oracle
 ```kotlin
@@ -105,3 +90,35 @@ Database.connect("jdbc:sqlserver://localhost:32768;databaseName=test", "com.micr
 //Gradle
 implementation("com.microsoft.sqlserver:mssql-jdbc:9.4.1.jre8")  
 ```
+
+### HikariCP
+To use a JDBC connection pool like [HikariCP](https://github.com/brettwooldridge/HikariCP), first setup a `HikariConfig` class.
+This examples uses the MySQL JDBC driver (see the official reference for [MySQL configuration](https://github.com/brettwooldridge/HikariCP/wiki/MySQL-Configuration) details):
+```kotlin
+val config = HikariConfig().apply {
+    jdbcUrl = "jdbc:mysql://localhost/dbname"
+    driverClassName = "com.mysql.cj.jdbc.Driver"
+    username = "username"
+    password = "password"
+    maximumPoolSize = 6
+    // if these options are set here, they do not need to be duplicated in DatabaseConfig
+    isReadOnly = false
+    transactionIsolation = "TRANSACTION_SERIALIZABLE"
+}
+
+// Gradle
+implementation "mysql:mysql-connector-java:8.0.30"
+implementation "com.zaxxer:HikariCP:4.0.3"
+```
+Then instantiate a `HikariDataSource` with this configuration class and provide it to `Database.connect()`:
+```kotlin
+val dataSource = HikariDataSource(config)
+
+Database.connect(
+    datasource = dataSource,
+    databaseConfig = DatabaseConfig {
+        // set other parameters here
+    }
+)
+```
+**Note:** When configured directly in the `HikariConfig` class, values like `transactionIsolation` and `isReadOnly` will be used by Exposed when creating transactions. If they are duplicated or new values are set in `DatabaseConfig`, the latter will be treated as an override in the same way that setting these parameters on a individual transaction block overrides the default settings. It is therefore recommended to not set these values in `DatabaseConfig` unless the intention is for the new value to override the Hikari settings.
