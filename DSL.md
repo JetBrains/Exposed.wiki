@@ -198,6 +198,12 @@ StarWarsFilms.selectAll().where {
 }
 ```
 `notInList` is available to check for expressions that are not equal to any elements in the provided collection.
+
+In addition to the `IN` operator, the `ANY` and `ALL` operators are available by using `anyFrom()` and `allFrom()` with any preceding comparison operator:
+```kotlin
+StarWarsFilms.selectAll().where { StarWarsFilms.sequelId eq anyFrom(arrayOf(6, 4)) }
+```
+`anyFrom()` and `allFrom()` also accept subqueries, tables, and array expressions as arguments.
 ## Count
 `count()` is a method of `Query` that is used like below example:
 ```kotlin
