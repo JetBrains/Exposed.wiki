@@ -105,22 +105,22 @@ data class Project(val name: String, val language: String, val active: Boolean)
 
 val format = Json { prettyPrint = true }
 
-object Team : Table("team") {
+object Teams : Table("teams") {
     val groupId = varchar("group_id", 32)
     val project = json<Project>("project", format) // equivalent to json("project", format, Project.serializer())
 }
 
 transaction {
     val mainProject = Project("Main", "Java", true)
-    Team.insert {
+    Teams.insert {
         it[groupId] = "A"
         it[project] = mainProject
     }
-    Team.update({ Team.groupId eq "A" }) {
+    Teams.update({ Teams.groupId eq "A" }) {
         it[project] = mainProject.copy(language = "Kotlin")
     }
 
-    Team.selectAll().map { "Team ${it[Team.groupId]} -> ${it[Team.project]}" }.forEach { println(it) }
+    Teams.selectAll().map { "Team ${it[Teams.groupId]} -> ${it[Teams.project]}" }.forEach { println(it) }
     // Team A -> Project(name=Main, language=Kotlin, active=true)
 }
 ```
@@ -134,36 +134,36 @@ fun <T : Any> json(name: String, serialize: (T) -> String, deserialize: (String)
 
 JSON path strings can be used to extract values (either as JSON or as a scalar value) at a specific field/key:
 ```kotlin
-val projectName = Team.project.extract<String>("name")
-val languageIsKotlin = Team.project.extract<String>("language").lowerCase() eq "kotlin"
-Team.select(projectName).where{ languageIsKotlin }.map { it[projectName] }
+val projectName = Teams.project.extract<String>("name")
+val languageIsKotlin = Teams.project.extract<String>("language").lowerCase() eq "kotlin"
+Teams.select(projectName).where{ languageIsKotlin }.map { it[projectName] }
 ```
 **Note:** Databases that support a path context root `$` will have this value appended to the generated SQL path expression by default, so it is not necessary to include it in the provided argument String. In the above example, if MySQL is being used, the provided path arguments should be `.name` and `.language` respectively.
 
 The JSON functions `exists()` and `contains()` are currently supported as well:
 ```kotlin
-val hasActiveStatus = Team.project.exists(".active")
-val activeProjects = Team.selectAll().where { hasActiveStatus }.count()
+val hasActiveStatus = Teams.project.exists(".active")
+val activeProjects = Teams.selectAll().where { hasActiveStatus }.count()
 
 // Depending on the database, filter paths can be provided instead, as well as optional arguments
 // PostgreSQL example
 val mainId = "Main"
-val hasMainProject = Team.project.exists(".name ? (@ == \$main)", optional = "{\"main\":\"$mainId\"}")
-val mainProjects = Team.selectAll().where { hasMainProject }.map { it[Team.groupId] }
+val hasMainProject = Teams.project.exists(".name ? (@ == \$main)", optional = "{\"main\":\"$mainId\"}")
+val mainProjects = Teams.selectAll().where { hasMainProject }.map { it[Teams.groupId] }
 
-val usesKotlin = Team.project.contains("{\"language\":\"Kotlin\"}")
-val kotlinTeams = Team.selectAll().where { usesKotlin }.count()
+val usesKotlin = Teams.project.contains("{\"language\":\"Kotlin\"}")
+val kotlinTeams = Teams.selectAll().where { usesKotlin }.count()
 
 // Depending on the database, an optional path can be provided too
 // MySQL example
-val usesKotlin = Team.project.contains("\"Kotlin\"", ".language")
-val kotlinTeams = Team.selectAll().where { usesKotlin }.count()
+val usesKotlin = Teams.project.contains("\"Kotlin\"", ".language")
+val kotlinTeams = Teams.selectAll().where { usesKotlin }.count()
 ```
 
 ### Json Arrays
 
 JSON columns also accept JSON arrays as input values. For example, using the serializable data class `Project` from the example above, the following details some ways to create such a column:
-``` kotlin
+```kotlin
 object TeamProjects : Table("team_projects") {
     val memberIds = json<IntArray>("member_ids", Json.Default)
     val projects = json<Array<Project>>("projects", Json.Default)
