@@ -16,6 +16,7 @@ Currently Exposed support the following data types in table definition:
 * `binary` - `VARBINARY` with length
 * `uuid` - `BINARY(16)`
 * `reference` - a foreign key
+* `array` - `ARRAY`
 
 The `exposed-java-time` extension (`org.jetbrains.exposed:exposed-java-time:$exposed_version`) provides additional types:
 
@@ -181,4 +182,64 @@ transaction {
     // generates SQL
     // INSERT INTO team_projects (member_ids, projects) VALUES ([1,2,3], [{"name":"A","language":"Kotlin","active":true},{"name":"B","language":"Java","active":true}])
 }
+```
+
+## How to use Array types
+
+PostgreSQL and H2 databases support the explicit ARRAY data type. Exposed currently only supports columns defined as one-dimensional arrays, with the stored contents being any out-of-the-box or custom data type. If the contents are of a type with a supported `ColumnType` in the `exposed-core` module, the column can be simply defined with that type:
+```kotlin
+object Teams : Table("teams") {
+    val memberIds = array<UUID>("member_ids")
+    val memberNames = array<String>("member_names")
+    val budgets = array<Double>("budgets")
+}
+```
+
+If more control is needed over the base content type, or if the latter is user-defined or from a non-core module, the explicit type should be provided to the function:
+```kotlin
+object Teams : Table("teams") {
+    val memberIds = array<UUID>("member_ids")
+    val memberNames = array<String>("member_names", VarCharColumnType(colLength = 32))
+    val deadlines = array<LocalDate>("deadlines", KotlinLocalDateColumnType()).nullable()
+    val budgets = array<Double>("budgets")
+    val expenses = array<Double?>("expenses", DoubleColumnType()).default(emptyList())
+}
+```
+This will prevent an exception being thrown if Exposed cannot find an associated column mapping for the defined type. Null array contents are allowed, and the explicit column type should be provided for these columns as well.
+
+An array column accepts inserts and retrieves stored array contents as a Kotlin `List`:
+```kotlin
+Teams.insert {
+    it[memberIds] = List(5) { UUID.randomUUID() }
+    it[memberNames] = List(5) { i -> "Member ${'A' + i}" }
+    it[budgets] = listOf(9999.0)
+}
+```
+
+### Array Functions
+
+A single element in a stored array can be accessed using the index reference `get()` operator:
+```kotlin
+val firstMember = Teams.memberIds[1]
+Teams
+    .select(firstMember)
+    .where { Teams.expenses[1] greater Teams.budgets[1] }
+```
+**Note:** Both PostgreSQL and H2 use a one-based indexing convention, so the first element is retrieved by using index 1.
+
+A new subarray can also be accessed by using `slice()`, which takes a lower and upper bound (inclusive):
+```kotlin
+Teams.select(Teams.deadlines.slice(1, 3))
+```
+Both arguments for these bounds are optional if using PostgreSQL.
+
+An array column can also be used as an argument for the `ANY` and `ALL` SQL operators, either by providing the entire column or a new array expression via `slice()`:
+```kotlin
+Teams
+    .selectAll()
+    .where { Teams.budgets[1] lessEq allFrom(Teams.expenses) }
+
+Teams
+    .selectAll()
+    .where { stringParam("Member A") eq anyFrom(Teams.memberNames.slice(1, 4)) }
 ```
